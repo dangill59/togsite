@@ -126,8 +126,10 @@ def main():
 
     draw_centered_text(bg, "THOSE ONE GUYS PRESENT", 18, size=25, color=COL_GOLD, halo_radius=2)
 
+    # PIL rotates counter-clockwise on positive angles, so +4 tilts the
+    # wordmark upward to the right (the flyers use -4, tilting down).
     title = make_growing_text("TOG HERO SQUAD", base_size=24, growth=4,
-                              angle=-4, canvas_w=W, canvas_h=115)
+                              angle=4, canvas_w=W, canvas_h=115)
     bg.paste(title, (0, 46), title)
 
     draw_centered_text(bg, "GET YOUR OWN HERO CARD", 168, size=36, color=COL_CREAM, halo_radius=3)
