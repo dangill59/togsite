@@ -11,7 +11,7 @@ OG share card.
 Re-run this whenever you add a show to src/lib/shows.ts — the script parses
 that file directly so there's one source of truth.
 """
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
 from datetime import datetime
 import re
 import math
@@ -189,63 +189,165 @@ def weekday_short(iso_date: str) -> str:
         return ""
 
 
-def gen_flyer(show):
-    print(f"  {show['slug']}: {show['date']} @ {show['venue']}")
-    bg = make_gradient(W, H).convert('RGBA')
+# === Shared "amp wall" layout ===================================================
+# Used by both the per-show flyers and the fanclub invite so every graphic the
+# band posts reads as one set. Drawn procedurally rather than sourced: no extra
+# asset to store, and it stays in the flyer palette.
 
-    # halftone dot overlay
+CAB_FACE = (52, 36, 27)      # cabinet vinyl
+CAB_GRILLE = (104, 78, 56)   # grille cloth
+CAB_PANEL = (34, 24, 19)     # control panel
+OUTLINE = (12, 8, 6)
+
+
+def draw_centered_text_at(img, text, cx, y, size, color, halo=(0, 0, 0, 220), halo_r=2):
+    """Like draw_centered_text but centred on an arbitrary x, not the canvas."""
+    d = ImageDraw.Draw(img)
+    font = ImageFont.truetype(FONT, size)
+    bbox = font.getbbox(text)
+    x = cx - (bbox[2] - bbox[0]) // 2
+    for ox in range(-halo_r, halo_r + 1):
+        for oy in range(-halo_r, halo_r + 1):
+            if ox or oy:
+                d.text((x + ox, y + oy), text, fill=halo, font=font)
+    d.text((x, y), text, fill=color, font=font)
+
+
+def draw_amp_stack(d, x, y, w, h):
+    """One cabinet: vinyl body, grille cloth, control strip with knobs."""
+    d.rounded_rectangle([x, y, x + w, y + h], radius=6, fill=CAB_FACE, outline=OUTLINE, width=4)
+    d.line([x + 6, y + 3, x + w - 6, y + 3], fill=(96, 72, 54), width=2)
+
+    panel_h = int(h * 0.20)
+    d.rounded_rectangle([x + 8, y + 8, x + w - 8, y + panel_h], radius=4,
+                        fill=CAB_PANEL, outline=OUTLINE, width=3)
+    knob_r = max(5, panel_h // 4)
+    ky = y + 8 + panel_h // 2 - 4
+    n_knobs = max(3, w // 46)
+    for i in range(n_knobs):
+        kx = x + 22 + i * ((w - 44) // max(1, n_knobs - 1))
+        d.ellipse([kx - knob_r, ky - knob_r, kx + knob_r, ky + knob_r],
+                  fill=(120, 96, 70), outline=OUTLINE, width=2)
+        d.line([kx, ky, kx, ky - knob_r + 1], fill=COL_GOLD, width=2)
+
+    gx0, gy0 = x + 10, y + panel_h + 8
+    gx1, gy1 = x + w - 10, y + h - 10
+    d.rounded_rectangle([gx0, gy0, gx1, gy1], radius=4, fill=CAB_GRILLE, outline=OUTLINE, width=3)
+    for gx in range(gx0 + 4, gx1 - 2, 7):
+        d.line([gx, gy0 + 4, gx, gy1 - 4], fill=(78, 58, 42), width=1)
+    for gy in range(gy0 + 4, gy1 - 2, 7):
+        d.line([gx0 + 4, gy, gx1 - 4, gy], fill=(78, 58, 42), width=1)
+
+    for cx, cy in [(gx0, gy0), (gx1, gy0), (gx0, gy1), (gx1, gy1)]:
+        d.ellipse([cx - 5, cy - 5, cx + 5, cy + 5], fill=(96, 78, 58), outline=OUTLINE, width=2)
+
+
+def make_amp_wall():
+    """A full-bleed wall of cabinets, darkened so type stays legible."""
+    img = Image.new('RGBA', (W, H), (22, 14, 10, 255))
+    d = ImageDraw.Draw(img)
+
+    cols, rows = 6, 3
+    cw, ch = W // cols, H // rows
+    for r in range(rows):
+        offset = -cw // 2 if r % 2 else 0   # stagger so it reads as stacked gear
+        for c in range(-1, cols + 1):
+            draw_amp_stack(d, c * cw + offset + 4, r * ch + 4, cw - 8, ch - 8)
+
+    glow = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(glow)
+    for i in range(H):
+        gd.line([0, i, W, i], fill=(232, 100, 27, int(90 * (1 - i / H))))
+    img = Image.alpha_composite(img, glow)
+
+    vign = Image.new('L', (W, H), 0)
+    ImageDraw.Draw(vign).ellipse([-W // 3, -H // 2, W + W // 3, H + H // 2], fill=225)
+    vign = vign.filter(ImageFilter.GaussianBlur(90))
+    dark = Image.new('RGBA', (W, H), (0, 0, 0, 255))
+    dark.putalpha(Image.eval(vign, lambda v: 255 - v))
+    img = Image.alpha_composite(img, dark)
+
+    scrim = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(scrim)
+    for i in range(300):
+        sd.line([0, i, W, i], fill=(0, 0, 0, int(120 * (1 - i / 300))))
+    return Image.alpha_composite(img, scrim)
+
+
+def apply_halftone(bg):
     dots = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(dots)
     for y in range(0, H, 8):
         for x in range(0, W, 8):
             d.ellipse([x, y, x + 2, y + 2], fill=(0, 0, 0, 30))
-    bg = Image.alpha_composite(bg, dots)
+    return Image.alpha_composite(bg, dots)
 
-    # 1. Title — smaller than OG so it doesn't fight the date
-    title = make_growing_text("THOSE ONE GUYS!", base_size=24, growth=4,
-                              angle=-4, canvas_w=W, canvas_h=120)
-    bg.paste(title, (0, 20), title)
 
-    # 2. Date burst, top-center — the focal point. Big enough to read at thumb size.
+def draw_qr_plate(bg, qr_path, label, px=30, py=30, qr_size=150, pad=11):
+    """QR on a cream plate. The plate is required, not decorative: a QR needs a
+    light quiet zone and the amp wall behind it is nearly black."""
+    qr = Image.open(qr_path).convert('RGBA').resize((qr_size, qr_size), Image.LANCZOS)
+    ImageDraw.Draw(bg).rounded_rectangle(
+        [px - pad, py - pad, px + qr_size + pad, py + qr_size + pad],
+        radius=8, fill=COL_CREAM, outline=OUTLINE, width=4)
+    bg.paste(qr, (px, py), qr)
+    draw_centered_text_at(bg, label, px + qr_size // 2, py + qr_size + pad + 8,
+                          size=22, color=COL_GOLD)
+
+
+def draw_band(bg):
+    """Darby left, Mr P centre (taller, front man), Dano right. Feet clear the
+    bottom bar — drawn over the artwork, it otherwise slices their shoes off."""
+    paste_character(bg, 'public/darby.png', 210, 429, 290)
+    paste_character(bg, 'public/dano.png', W - 210, 429, 290)
+    paste_character(bg, 'public/p.png', W // 2, 419, 310)
+
+
+def draw_bottom_bar(bg, text):
+    d = ImageDraw.Draw(bg)
+    bar_y = H - 52
+    d.rectangle([0, bar_y, W, H], fill=(14, 9, 7))
+    d.line([0, bar_y, W, bar_y], fill=COL_GOLD, width=4)
+    draw_centered_text(bg, text, bar_y + 10, size=32, color=COL_CREAM, halo_radius=2)
+
+
+def gen_flyer(show):
+    """Same layout as the fanclub invite so the two read as one set:
+    amp wall, QR top-left, wordmark angled up, the whole band, bottom bar.
+    The show's variables map onto that structure — venue and city become the
+    two strap lines, and the date takes the burst slot."""
+    print(f"  {show['slug']}: {show['date']} @ {show['venue']}")
+
+    bg = apply_halftone(make_amp_wall())
+
+    draw_centered_text(bg, "LIVE AT", 18, size=25, color=COL_GOLD, halo_radius=2)
+
+    # +4 tilts upward (PIL rotates counter-clockwise on positive angles).
+    # canvas_h has to clear the swing or the left end of the word gets sheared.
+    title = make_growing_text("THOSE ONE GUYS", base_size=24, growth=4,
+                              angle=4, canvas_w=W, canvas_h=155)
+    bg.paste(title, (0, 22), title)
+
+    draw_centered_text(bg, show['venue'].upper(), 172, size=36, color=COL_CREAM, halo_radius=3)
+    draw_centered_text(bg, show['city'].upper(), 214, size=25, color=COL_GOLD, halo_radius=2)
+
+    draw_band(bg)
+
+    draw_qr_plate(bg, 'public/shows-qr.png', "SCAN FOR DATES")
+
+    # The date is the whole point of a show flyer, so it gets the burst slot
+    # the invite uses for FREE! — sized up, since this is the information
+    # someone has to retain from a thumbnail.
     weekday = weekday_short(show['isoDate'])
     burst_text = f"{weekday} {show['date']}".strip() if weekday else show['date']
     draw = ImageDraw.Draw(bg)
-    add_burst(draw, W // 2, 215, burst_text, COL_RED, COL_CREAM, size=88, font_div=4)
+    add_burst(draw, W - 142, 158, burst_text, COL_RED, COL_CREAM, size=120, font_div=4)
 
-    # 3. "AT" connector
-    draw_centered_text(bg, "AT", 320, size=32, color=COL_GOLD, halo_radius=2)
-
-    # 4. Venue name — second growing-letters line, slightly smaller than the title
-    venue = make_growing_text(show['venue'].upper(), base_size=22, growth=3,
-                              angle=-3, canvas_w=W, canvas_h=110)
-    bg.paste(venue, (0, 350), venue)
-
-    # 5. City
-    draw_centered_text(bg, show['city'].upper(), 460, size=28, color=COL_CREAM, halo_radius=2)
-
-    # 6. Two flanking characters (skip the middle so the date burst has room)
-    char_h = 200
-    char_y = H - 100
-    paste_character(bg, 'public/p.png', 130, char_y, char_h)
-    paste_character(bg, 'public/darby.png', W - 130, char_y, char_h)
-
-    # 7. URL kicker bottom-right — where to go for details
-    draw = ImageDraw.Draw(bg)
-    url_font = ImageFont.truetype(FONT, 22)
-    url = "THOSEONEGUYS.BAND/SHOWS"
-    bbox = url_font.getbbox(url)
-    tw = bbox[2] - bbox[0]
-    th = bbox[3] - bbox[1]
-    ux = W - tw - 24
-    uy = H - th - 24
-    for ox, oy in [(2, 2), (1, 1)]:
-        draw.text((ux + ox, uy + oy), url, fill=(0, 0, 0, 220), font=url_font)
-    draw.text((ux, uy), url, fill=COL_GOLD, font=url_font)
+    draw_bottom_bar(bg, "THOSEONEGUYS.BAND/SHOWS")
 
     out = f'public/flyers/{show["slug"]}.png'
     bg.convert('RGB').save(out, 'PNG', optimize=True)
-    size_kb = os.path.getsize(out) / 1024
-    print(f"    saved {out} ({size_kb:.1f} KB)")
+    print(f"    saved {out} ({os.path.getsize(out) / 1024:.1f} KB)")
 
 
 def main():
