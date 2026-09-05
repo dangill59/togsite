@@ -128,12 +128,15 @@ def main():
 
     # PIL rotates counter-clockwise on positive angles, so +4 tilts the
     # wordmark upward to the right (the flyers use -4, tilting down).
+    # canvas_h must clear the rotation swing: at +4 the left end of the
+    # wordmark drops well below the baseline, and a 115px crop sheared the
+    # bottoms off TOG. 155 leaves room for the descent.
     title = make_growing_text("TOG HERO SQUAD", base_size=24, growth=4,
-                              angle=4, canvas_w=W, canvas_h=115)
-    bg.paste(title, (0, 40), title)
+                              angle=4, canvas_w=W, canvas_h=155)
+    bg.paste(title, (0, 22), title)
 
-    draw_centered_text(bg, "GET YOUR OWN HERO CARD", 158, size=36, color=COL_CREAM, halo_radius=3)
-    draw_centered_text(bg, "FLASH IT AT THE SHOW - SCORE SURPRISE MERCH", 202, size=25, color=COL_GOLD, halo_radius=2)
+    draw_centered_text(bg, "GET YOUR OWN HERO CARD", 172, size=36, color=COL_CREAM, halo_radius=3)
+    draw_centered_text(bg, "FLASH IT AT THE SHOW - SCORE SURPRISE MERCH", 214, size=25, color=COL_GOLD, halo_radius=2)
 
     # The band. Mr P centre and slightly taller so he reads as the front man.
     # bar_y is H-52; feet must clear it or the bar slices their shoes off.
