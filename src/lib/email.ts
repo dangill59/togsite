@@ -322,3 +322,74 @@ export function wrapHtml(bodyHtml: string, name: string, unsubUrl: string): stri
 </body>
 </html>`;
 }
+
+// === Admin: "new FB post is up, go share it" ==================================
+// Facebook does not allow apps to publish to personal profiles — publish_actions
+// was removed in 2018 and never replaced. So the cron can only post to the Page,
+// and reaching a personal timeline means a human hitting Share on that post.
+// This email removes the "remember to go look" step by delivering the links the
+// moment the cron posts them.
+
+export interface FbSharePost {
+  kind: string;        // announcement | pre | post
+  show: string;        // show slug, or another label for non-show posts
+  fb_post_id: string;  // Graph's "{pageId}_{postId}" handle
+}
+
+/** Graph returns "{pageId}_{postId}"; the viewable permalink splits on the underscore. */
+export function fbPostUrl(fbPostId: string): string {
+  const [pageId, postId] = fbPostId.split('_');
+  if (!pageId || !postId) return 'https://www.facebook.com/RocksSLC';
+  return `https://www.facebook.com/${pageId}/posts/${postId}`;
+}
+
+export function adminEmail(): string | null {
+  return import.meta.env.ADMIN_EMAIL || process.env.ADMIN_EMAIL || null;
+}
+
+const KIND_LABEL: Record<string, string> = {
+  announcement: 'Show announcement',
+  pre: 'Two-day reminder',
+  post: 'Post-show thanks',
+};
+
+export async function sendFbShareDigest(posts: FbSharePost[]): Promise<{ sent: boolean; reason?: string }> {
+  if (posts.length === 0) return { sent: false, reason: 'no new posts' };
+  const to = adminEmail();
+  if (!to) return { sent: false, reason: 'ADMIN_EMAIL not set' };
+
+  const rows = posts.map((p) => {
+    const url = fbPostUrl(p.fb_post_id);
+    const label = KIND_LABEL[p.kind] || p.kind;
+    return `
+      <tr>
+        <td style="padding:10px 0;border-bottom:1px solid #e5ded2;">
+          <div style="font-family:${DISPLAY};font-size:16px;letter-spacing:1px;color:${COL.brown};">${label}</div>
+          <div style="font-size:14px;color:#6b5c4a;margin:2px 0 6px;">${p.show}</div>
+          <a href="${url}" style="font-size:15px;color:${COL.orange};font-weight:600;">Open the post &rarr;</a>
+        </td>
+      </tr>`;
+  }).join('');
+
+  const html = `
+  <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;">
+    <h1 style="font-family:${DISPLAY};font-size:26px;letter-spacing:2px;color:${COL.brown};margin:0 0 4px;">
+      ${posts.length} new Facebook post${posts.length > 1 ? 's' : ''}
+    </h1>
+    <p style="font-size:15px;color:#6b5c4a;margin:0 0 18px;">
+      Open each one and hit <strong>Share &rarr; Share to News Feed</strong> to put it
+      in front of your friends. Sharing beats re-posting the image: it keeps the
+      likes and follows on the band page instead of splitting them.
+    </p>
+    <table style="width:100%;border-collapse:collapse;">${rows}</table>
+  </div>`;
+
+  const resend = getResend();
+  await resend.emails.send({
+    from: FROM,
+    to: [to],
+    subject: `${posts.length} new FB post${posts.length > 1 ? 's' : ''} — ready to share`,
+    html,
+  });
+  return { sent: true };
+}

@@ -3,7 +3,13 @@ export const prerender = false;
 import type { APIRoute } from 'astro';
 import { getSql } from '../../../lib/db';
 import { shows, showSlug } from '../../../lib/shows';
-import { sendShowReminderEmail, sendShowThankYouEmail } from '../../../lib/email';
+import {
+  sendShowReminderEmail,
+  sendShowThankYouEmail,
+  sendFbShareDigest,
+  adminEmail,
+  type FbSharePost,
+} from '../../../lib/email';
 import {
   isFbConfigured,
   postPhoto,
@@ -141,10 +147,32 @@ export const GET: APIRoute = async ({ request, url }) => {
     }
   }
 
+  // Facebook can't publish to a personal profile (publish_actions was removed
+  // in 2018), so getting these in front of Dan's friends means a human hitting
+  // Share on the page post. Mail the links the moment they exist so that step
+  // doesn't depend on remembering to go look.
+  let shareDigest: { sent: boolean; reason?: string } = { sent: false, reason: 'not attempted' };
+  const freshPosts: FbSharePost[] = fbResults
+    .filter((r) => r.posted && r.fb_post_id)
+    .map((r) => ({ kind: String(r.kind).replace(/^fb-/, ''), show: r.show, fb_post_id: r.fb_post_id }));
+  if (freshPosts.length > 0) {
+    try {
+      shareDigest = await sendFbShareDigest(freshPosts);
+      if (!shareDigest.sent) console.error(`[fb] share digest not sent: ${shareDigest.reason}`);
+    } catch (err: any) {
+      // Never let the digest sink the cron — the posts themselves already landed.
+      console.error('[fb] share digest failed:', err.message);
+      shareDigest = { sent: false, reason: err.message };
+    }
+  }
+
   return new Response(JSON.stringify({
     ok: true, dryRun, preDate, postDate,
     subscribedFans: fans.length, results,
     fbConfigured: isFbConfigured(), fbResults,
+    // Surfaced so a missing ADMIN_EMAIL is visible in the cron output rather
+    // than failing silently the way the token refresh did.
+    shareDigest, adminEmailConfigured: Boolean(adminEmail()),
   }), { status: 200, headers: { 'Content-Type': 'application/json' } });
 };
 
