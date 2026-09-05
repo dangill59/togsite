@@ -21,6 +21,19 @@ from gen_flyers import (
 
 OUT = 'public/fanclub-invite.png'
 
+
+def draw_centered_text_at(img, text, cx, y, size, color, halo=(0, 0, 0, 220), halo_r=2):
+    """Like draw_centered_text but centred on an arbitrary x, not the canvas."""
+    d = ImageDraw.Draw(img)
+    font = ImageFont.truetype(FONT, size)
+    bbox = font.getbbox(text)
+    x = cx - (bbox[2] - bbox[0]) // 2
+    for ox in range(-halo_r, halo_r + 1):
+        for oy in range(-halo_r, halo_r + 1):
+            if ox or oy:
+                d.text((x + ox, y + oy), text, fill=halo, font=font)
+    d.text((x, y), text, fill=color, font=font)
+
 CAB_FACE = (52, 36, 27)      # cabinet vinyl
 CAB_GRILLE = (104, 78, 56)   # grille cloth
 CAB_PANEL = (34, 24, 19)     # control panel
@@ -124,6 +137,20 @@ def main():
     paste_character(bg, 'public/darby.png', 210, 445, 300)
     paste_character(bg, 'public/dano.png', W - 210, 445, 300)
     paste_character(bg, 'public/p.png', W // 2, 430, 330)
+
+    # QR top-left, on its own cream plate. The plate matters: a QR needs a
+    # light quiet zone to scan, and the amp wall behind is nearly black.
+    qr = Image.open('public/fanclub-qr.png').convert('RGBA')
+    qr_size = 150
+    qr = qr.resize((qr_size, qr_size), Image.LANCZOS)
+    px, py, pad = 30, 30, 11
+    plate = ImageDraw.Draw(bg)
+    plate.rounded_rectangle(
+        [px - pad, py - pad, px + qr_size + pad, py + qr_size + pad],
+        radius=8, fill=COL_CREAM, outline=OUTLINE, width=4)
+    bg.paste(qr, (px, py), qr)
+    draw_centered_text_at(bg, "SCAN TO JOIN", px + qr_size // 2, py + qr_size + pad + 8,
+                          size=22, color=COL_GOLD)
 
     # FREE! burst tucked top-right so it doesn't fight the band
     draw = ImageDraw.Draw(bg)
