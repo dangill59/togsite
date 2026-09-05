@@ -130,15 +130,16 @@ def main():
     # wordmark upward to the right (the flyers use -4, tilting down).
     title = make_growing_text("TOG HERO SQUAD", base_size=24, growth=4,
                               angle=4, canvas_w=W, canvas_h=115)
-    bg.paste(title, (0, 46), title)
+    bg.paste(title, (0, 40), title)
 
-    draw_centered_text(bg, "GET YOUR OWN HERO CARD", 168, size=36, color=COL_CREAM, halo_radius=3)
-    draw_centered_text(bg, "FLASH IT AT THE SHOW - SCORE SURPRISE MERCH", 214, size=25, color=COL_GOLD, halo_radius=2)
+    draw_centered_text(bg, "GET YOUR OWN HERO CARD", 158, size=36, color=COL_CREAM, halo_radius=3)
+    draw_centered_text(bg, "FLASH IT AT THE SHOW - SCORE SURPRISE MERCH", 202, size=25, color=COL_GOLD, halo_radius=2)
 
     # The band. Mr P centre and slightly taller so he reads as the front man.
-    paste_character(bg, 'public/darby.png', 210, 445, 300)
-    paste_character(bg, 'public/dano.png', W - 210, 445, 300)
-    paste_character(bg, 'public/p.png', W // 2, 430, 330)
+    # bar_y is H-52; feet must clear it or the bar slices their shoes off.
+    paste_character(bg, 'public/darby.png', 210, 429, 290)
+    paste_character(bg, 'public/dano.png', W - 210, 429, 290)
+    paste_character(bg, 'public/p.png', W // 2, 419, 310)
 
     # QR top-left, on its own cream plate. The plate matters: a QR needs a
     # light quiet zone to scan, and the amp wall behind is nearly black.
@@ -159,10 +160,10 @@ def main():
     add_burst(draw, W - 118, 150, "FREE!", COL_RED, COL_CREAM, size=76, font_div=3)
 
     # Bottom bar carries the call to action clear of the artwork
-    bar_y = H - 62
+    bar_y = H - 52
     draw.rectangle([0, bar_y, W, H], fill=(14, 9, 7))
     draw.line([0, bar_y, W, bar_y], fill=COL_GOLD, width=4)
-    draw_centered_text(bg, "THOSEONEGUYS.BAND/FANCLUB", bar_y + 14, size=36,
+    draw_centered_text(bg, "THOSEONEGUYS.BAND/FANCLUB", bar_y + 10, size=32,
                        color=COL_CREAM, halo_radius=2)
 
     bg.convert('RGB').save(OUT, 'PNG', optimize=True)
