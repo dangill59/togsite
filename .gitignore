@@ -22,3 +22,7 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# Facebook token minting — local only, never commit
+.env.fb
+.fb-page-token.txt
