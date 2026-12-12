@@ -20,34 +20,22 @@ import SpeedLines from '../components/SpeedLines.astro';
       <div class="scatter s7"><ComicBurst text="KERPOW!" bg="#c0392b" shape="star" size="md" rotate={-22} float delay={500} /></div>
     </div>
 
-    <div class="hero-main-bursts">
-      <ComicBurst text="THOSE!" bg="#e8641b" shape="star" size="lg" rotate={-12} delay={0} />
-      <ComicBurst text="ONE!" bg="#1a8a7d" shape="pow" size="lg" rotate={8} delay={150} />
-      <ComicBurst text="GUYS!" bg="#6b2d5b" shape="jagged" size="lg" rotate={-5} delay={300} />
-    </div>
-
     <div class="hero-content">
       <h1 class="hero-title comic-title">
         <span class="grow-letter" style="--i:0">T</span><span class="grow-letter" style="--i:1">H</span><span class="grow-letter" style="--i:2">O</span><span class="grow-letter" style="--i:3">S</span><span class="grow-letter" style="--i:4">E</span><span class="grow-letter spacer" style="--i:5"> </span><span class="grow-letter" style="--i:6">O</span><span class="grow-letter" style="--i:7">N</span><span class="grow-letter" style="--i:8">E</span><span class="grow-letter spacer" style="--i:9"> </span><span class="grow-letter" style="--i:10">G</span><span class="grow-letter" style="--i:11">U</span><span class="grow-letter" style="--i:12">Y</span><span class="grow-letter" style="--i:13">S</span><span class="grow-letter" style="--i:14">!</span>
       </h1>
       <p class="hero-sub">Loud guitars. Big grooves. Zero chill.</p>
-      <div class="hero-buttons">
-        <a href="/music" class="btn btn-primary">Listen Now</a>
-        <a href="/shows" class="btn btn-secondary">See Us Live</a>
-      </div>
     </div>
 
-    <div class="hero-characters">
-      <div class="hero-char hc-p"><img src="/p.png" alt="Mr P" /></div>
-      <div class="hero-char hc-dano"><img src="/dano.png" alt="Dano" /></div>
+    <!-- Each cartoon stands in front of the real player in the photo:
+         Darby on bass (left), Mr P on drums (middle), Dano on guitar (right),
+         with the buttons in the gaps between them. -->
+    <div class="hero-stage">
       <div class="hero-char hc-darby"><img src="/darby.png" alt="Darby" /></div>
-    </div>
-
-    <div class="hero-bottom-bursts">
-      <ComicBurst text="YEAH!" bg="#ffe135" color="#5c3317" shape="cloud" size="sm" rotate={-8} float delay={500} />
-      <ComicBurst text="ROCK!" bg="#e8251b" shape="bang" size="sm" rotate={12} float delay={650} />
-      <ComicBurst text="WHAP!" bg="#1e90ff" shape="star" size="xs" rotate={-18} float delay={400} />
-      <ComicBurst text="OOF!" bg="#ff69b4" shape="pow" size="xs" rotate={6} float delay={550} />
+      <a href="/music" class="btn btn-primary stage-btn sb-listen">Listen Now</a>
+      <div class="hero-char hc-p"><img src="/p.png" alt="Mr P" /></div>
+      <a href="/shows" class="btn btn-secondary stage-btn sb-live">See Us Live</a>
+      <div class="hero-char hc-dano"><img src="/dano.png" alt="Dano" /></div>
     </div>
   </section>
 
@@ -142,16 +130,18 @@ import SpeedLines from '../components/SpeedLines.astro';
   /* === Hero === */
   .hero {
     position: relative;
-    min-height: auto;
+    /* Tall enough that the band photo shows; title pinned to the top and the
+       characters to the bottom so Pierre on drums stays visible between them. */
+    min-height: clamp(520px, 85vh, 820px);
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: space-between;
     overflow: hidden;
     /* Band photo under a dark tint so the cream title and bursts stay readable. */
     background:
       linear-gradient(180deg, rgba(26, 10, 5, 0.55) 0%, rgba(26, 10, 5, 0.35) 45%, rgba(26, 10, 5, 0.75) 100%),
-      url('/christmas-party-2026.jpg') center 35% / cover no-repeat,
+      url('/christmas-party-2026.jpg') center 22% / cover no-repeat,
       #1a0a05;
     gap: 0.25rem;
     padding: 1.5rem 2rem 2rem;
@@ -244,14 +234,26 @@ import SpeedLines from '../components/SpeedLines.astro';
     justify-content: center;
   }
 
-  .hero-characters {
+  /* Bottom row of the hero. Columns are sized so each cartoon lands roughly
+     in front of its player in the photo (bass ~15%, drums ~45%, guitar ~80%). */
+  .hero-stage {
     position: relative;
-    display: flex;
-    justify-content: center;
-    align-items: flex-end;
-    gap: 0.5rem;
     z-index: 2;
-    margin-top: -0.5rem;
+    margin-top: auto;
+    width: calc(100% + 4rem);
+    margin-left: -2rem;
+    margin-right: -2rem;
+    margin-bottom: -2rem;
+    display: grid;
+    /* Track centers: 15% | 35% | 47% | 60% | 80% (last 6% is empty). */
+    grid-template-columns: 30% 10% 14% 12% 28% 6%;
+    align-items: end;
+    justify-items: center;
+  }
+
+  .stage-btn {
+    align-self: center;
+    white-space: nowrap;
   }
 
   .hero-char {
@@ -276,8 +278,22 @@ import SpeedLines from '../components/SpeedLines.astro';
 
   @media (max-width: 768px) {
     .hero-scatter { display: none; }
-    .hero-bottom-bursts { display: none; }
     .hero-char img { height: 100px; }
+    /* Too narrow to line up with the players: characters on one row,
+       buttons on the row below. */
+    .hero-stage {
+      grid-template-columns: repeat(6, 1fr);
+      grid-template-areas:
+        "darby darby p p dano dano"
+        "listen listen listen live live live";
+      row-gap: 1rem;
+      margin-bottom: 0;
+    }
+    .hc-darby { grid-area: darby; }
+    .hc-p { grid-area: p; }
+    .hc-dano { grid-area: dano; }
+    .sb-listen { grid-area: listen; }
+    .sb-live { grid-area: live; }
   }
 
   @media (max-width: 480px) {
