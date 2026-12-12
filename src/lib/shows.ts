@@ -20,6 +20,8 @@ export const shows: Show[] = [
   { date: "SEP 26", isoDate: "2026-09-26", venue: "The Owl Bar",     city: "Sundance, UT",       note: "8:00 – 11:00 PM",    burst: "ZAP!",  shape: "star",  burstBg: "#ff69b4", address: "The Owl Bar, Sundance Mountain Resort, Sundance, UT" },
   { date: "OCT 24", isoDate: "2026-10-24", venue: "Brewskis",        city: "Ogden, UT",          note: "",                   burst: "WHAM!",  shape: "bang",  burstBg: "#7cb342", address: "Brewskis, Ogden, UT" },
   { date: "NOV 14", isoDate: "2026-11-14", venue: "The Owl Bar",     city: "Sundance, UT",       note: "",                   burst: "CRASH!", shape: "cloud", burstBg: "#5c6bc0", address: "The Owl Bar, Sundance Mountain Resort, Sundance, UT" },
+  { date: "JAN 30", isoDate: "2027-01-30", venue: "The Owl Bar",     city: "Sundance, UT",       note: "",                   burst: "KAPOW!", shape: "star",  burstBg: "#e8641b", address: "The Owl Bar, Sundance Mountain Resort, Sundance, UT" },
+  { date: "MAR 20", isoDate: "2027-03-20", venue: "Brewskis",        city: "Ogden, UT",          note: "",                   burst: "BOOM!",  shape: "pow",   burstBg: "#1a8a7d", address: "Brewskis, Ogden, UT" },
 ];
 
 export function showSlug(show: { date: string; venue: string }): string {
