@@ -51,15 +51,6 @@ import SpeedLines from '../components/SpeedLines.astro';
       <p class="xmas-thanks">
         A huge thank you to <strong>Adam Bevan</strong> for an awesome Christmas party!
       </p>
-      <figure class="xmas-photo comic-panel">
-        <img
-          src="/christmas-party-2026.jpg"
-          alt="Those One Guys playing in Santa hats at Adam Bevan's Christmas party, city lights through the windows behind them"
-          width="2048"
-          height="1152"
-          loading="eager"
-        />
-      </figure>
       <figure class="xmas-video comic-panel">
         <video
           controls
@@ -332,16 +323,14 @@ import SpeedLines from '../components/SpeedLines.astro';
     color: var(--gold);
   }
 
-  .xmas-photo,
   .xmas-video {
-    margin: 0 auto 2rem;
+    margin: 0 auto;
     background: #000;
     overflow: hidden;
     border-color: var(--gold);
     box-shadow: 6px 6px 0 var(--gold);
   }
 
-  .xmas-photo img,
   .xmas-video video {
     display: block;
     width: 100%;
@@ -350,7 +339,6 @@ import SpeedLines from '../components/SpeedLines.astro';
 
   .xmas-video {
     max-width: 800px;
-    margin-bottom: 0;
   }
 
   /* === Vibes === */
