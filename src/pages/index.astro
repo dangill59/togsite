@@ -9,7 +9,6 @@ import SpeedLines from '../components/SpeedLines.astro';
   <!-- === HERO === -->
   <section class="hero halftone">
     <SpeedLines color="#fdf5e6" opacity={0.12} />
-    <Cityscape color="#1a0a05" opacity={0.35} />
 
     <div class="hero-scatter">
       <div class="scatter s1"><ComicBurst text="BAM!" bg="#e8251b" shape="pow" size="sm" rotate={-20} float delay={200} /></div>
@@ -49,6 +48,43 @@ import SpeedLines from '../components/SpeedLines.astro';
       <ComicBurst text="ROCK!" bg="#e8251b" shape="bang" size="sm" rotate={12} float delay={650} />
       <ComicBurst text="WHAP!" bg="#1e90ff" shape="star" size="xs" rotate={-18} float delay={400} />
       <ComicBurst text="OOF!" bg="#ff69b4" shape="pow" size="xs" rotate={6} float delay={550} />
+    </div>
+  </section>
+
+  <!-- === CHRISTMAS PARTY 2026 === -->
+  <section class="xmas-section halftone">
+    <SpeedLines color="#fdf5e6" opacity={0.06} />
+    <div class="section xmas-inner">
+      <div class="burst-row">
+        <ComicBurst text="HO HO!" bg="#e8251b" shape="star" size="sm" rotate={-12} />
+        <h2 class="section-title comic-title xmas-title">Christmas Party Jam!</h2>
+        <ComicBurst text="ROCK!" bg="#1a8a7d" shape="pow" size="sm" rotate={10} />
+      </div>
+      <p class="xmas-thanks">
+        A huge thank you to <strong>Adam Bevan</strong> for an awesome Christmas party!
+      </p>
+      <figure class="xmas-photo comic-panel">
+        <img
+          src="/christmas-party-2026.jpg"
+          alt="Those One Guys playing in Santa hats at Adam Bevan's Christmas party, city lights through the windows behind them"
+          width="2048"
+          height="1152"
+          loading="eager"
+        />
+      </figure>
+      <figure class="xmas-video comic-panel">
+        <video
+          controls
+          playsinline
+          preload="none"
+          poster="/christmas-party-2026-poster.jpg"
+          width="1280"
+          height="720"
+        >
+          <source src="/christmas-party-2026.mp4" type="video/mp4" />
+          <a href="/christmas-party-2026.mp4">Watch the video</a>
+        </video>
+      </figure>
     </div>
   </section>
 
@@ -112,7 +148,11 @@ import SpeedLines from '../components/SpeedLines.astro';
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    background: linear-gradient(145deg, #1a0a05 0%, var(--brown) 20%, var(--plum) 50%, var(--orange) 80%, var(--gold) 100%);
+    /* Band photo under a dark tint so the cream title and bursts stay readable. */
+    background:
+      linear-gradient(180deg, rgba(26, 10, 5, 0.55) 0%, rgba(26, 10, 5, 0.35) 45%, rgba(26, 10, 5, 0.75) 100%),
+      url('/christmas-party-2026.jpg') center 35% / cover no-repeat,
+      #1a0a05;
     gap: 0.25rem;
     padding: 1.5rem 2rem 2rem;
   }
@@ -242,6 +282,59 @@ import SpeedLines from '../components/SpeedLines.astro';
 
   @media (max-width: 480px) {
     .hero-char img { height: 80px; }
+  }
+
+  /* === Christmas party === */
+  .xmas-section {
+    position: relative;
+    background: linear-gradient(160deg, #1a0a05 0%, #5a1410 55%, #0d3d36 100%);
+    color: var(--cream);
+    overflow: hidden;
+  }
+
+  .xmas-inner {
+    position: relative;
+    z-index: 2;
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+
+  .xmas-title {
+    color: var(--cream);
+  }
+
+  .xmas-thanks {
+    font-family: var(--comic);
+    font-size: clamp(1.1rem, 2.5vw, 1.5rem);
+    letter-spacing: 1px;
+    text-align: center;
+    margin: 0 auto 2rem;
+    text-shadow: 2px 2px 0 rgba(0,0,0,0.4);
+  }
+
+  .xmas-thanks strong {
+    color: var(--gold);
+  }
+
+  .xmas-photo,
+  .xmas-video {
+    margin: 0 auto 2rem;
+    background: #000;
+    overflow: hidden;
+    border-color: var(--gold);
+    box-shadow: 6px 6px 0 var(--gold);
+  }
+
+  .xmas-photo img,
+  .xmas-video video {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .xmas-video {
+    max-width: 800px;
+    margin-bottom: 0;
   }
 
   /* === Vibes === */
